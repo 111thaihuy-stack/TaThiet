@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hào Khí Tà Thiết - Di Tích Lịch Sử</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Be+Vietnam+Pro:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --army-green: #1b5e20;
+            --victory-red: #d32f2f;
+            --gold: #ffcc00;
+            --glass: rgba(255, 255, 255, 0.96);
+        }
+
+        /* Sửa lỗi tràn màn hình và căn giữa */
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            margin: 0;
+            padding: 20px 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            overflow-x: hidden;
+        }
+
+        /* Hình nền cinematic */
+        .bg-fixed {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), 
+                        url('https://images.unsplash.com/photo-1501183007986-d0d080b147f9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover; background-position: center;
+            z-index: -2;
+            animation: bgSlowZoom 30s infinite alternate;
+        }
+        @keyframes bgSlowZoom { from { transform: scale(1); } to { transform: scale(1.15); } }
+
+        #game-container {
+            background: var(--glass);
+            width: 92%;
+            max-width: 850px;
+            padding: 40px;
+            border-radius: 35px;
+            box-shadow: 0 30px 100px rgba(0,0,0,0.6);
+            position: relative;
+            z-index: 1;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        /* Header - Logo & Tiêu đề */
+        .header-brand {
+            margin-bottom: 35px;
+            text-align: center;
+        }
+
+        .main-logo {
+            width: 150px;
+            height: auto;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 8px 15px rgba(0,0,0,0.3));
+            animation: floatLogo 4s infinite ease-in-out;
+        }
+        @keyframes floatLogo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+        .main-title {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 4rem; /* To rõ, uy nghiêm */
+            font-weight: 900;
+            text-transform: uppercase;
+            margin: 0;
+            background: linear-gradient(90deg, #d4af37, #f7ef8a, #d4af37, #f7ef8a);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: textShine 4s linear infinite;
+            filter: drop-shadow(3px 4px 2px rgba(0,0,0,0.2));
+            line-height: 1.1;
+        }
+        @keyframes textShine { to { background-position: 200% center; } }
+
+        /* Screens */
+        .screen { display: none; }
+        .active { display: block; animation: screenFadeIn 0.6s ease; }
+        @keyframes screenFadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Quiz UI */
+        .progress-wrapper {
+            display: flex; align-items: center; gap: 15px; margin-bottom: 30px;
+        }
+        .progress-bg { flex-grow: 1; height: 12px; background: #eee; border-radius: 10px; overflow: hidden; }
+        #progress-fill { height: 100%; width: 0%; background: var(--army-green); transition: 0.6s cubic-bezier(0.1, 0.7, 0.1, 1); }
+
+        .question-box {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #111;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            text-align: left;
+            border-left: 10px solid var(--victory-red);
+            padding: 5px 0 5px 20px;
+        }
+
+        .options-grid { display: grid; gap: 15px; }
+
+        .option {
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            padding: 20px 25px;
+            border-radius: 18px;
+            cursor: pointer;
+            text-align: left;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+            opacity: 0; /* Cho hiệu ứng fly-in */
+        }
+        
+        /* Hiệu ứng bay vào mượt mà cho 4 đáp án */
+        .active .option:nth-child(1) { animation: flyIn 0.4s 0.1s forwards; }
+        .active .option:nth-child(2) { animation: flyIn 0.4s 0.2s forwards; }
+        .active .option:nth-child(3) { animation: flyIn 0.4s 0.3s forwards; }
+        .active .option:nth-child(4) { animation: flyIn 0.4s 0.4s forwards; }
+
+        @keyframes flyIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+
+        .option:hover {
+            border-color: var(--army-green);
+            background: #f1f8e9;
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .opt-id { width: 35px; color: var(--victory-red); font-weight: 900; font-size: 1.2rem; }
+
+        .correct { background: #2e7d32 !important; color: white !important; border-color: #2e7d32 !important; }
+        .wrong { background: #c62828 !important; color: white !important; border-color: #c62828 !important; }
+
+        /* Buttons */
+        .btn-gold {
+            background: linear-gradient(135deg, var(--victory-red), #900);
+            color: white; border: none; padding: 20px 60px;
+            border-radius: 50px; font-size: 1.4rem; font-weight: 800;
+            cursor: pointer; transition: 0.4s;
+            box-shadow: 0 10px 25px rgba(153,0,0,0.4);
+            text-transform: uppercase;
+        }
+        .btn-gold:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(153,0,0,0.6); }
+
+        #music-btn { position: absolute; top: 30px; right: 30px; cursor: pointer; font-size: 1.8rem; color: var(--army-green); transition: 0.3s; }
+        #music-btn:hover { transform: scale(1.2); }
+
+        .score-big { font-size: 6rem; font-weight: 900; color: var(--army-green); margin: 10px 0; }
+
+        /* Responsive cho Mobile */
+        @media (max-width: 600px) {
+            #game-container { padding: 25px 20px; width: 95%; }
+            .main-title { font-size: 2.2rem; }
+            .main-logo { width: 100px; }
+            .question-box { font-size: 1.1rem; }
+            .option { font-size: 1rem; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-fixed"></div>
+
+    <!-- Âm thanh -->
+    <audio id="bg-music" loop><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3"></audio>
+    <audio id="sound-correct"><source src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="sound-wrong"><source src="https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3"></audio>
+
+    <div id="game-container">
+        <div id="music-btn" onclick="toggleMusic()"><i class="fas fa-volume-up"></i></div>
+        
+        <header class="header-brand">
+            <!-- Tự động hiện Icon nếu không tìm thấy logo.png -->
+            <img src="logo.png" alt="Logo Tà Thiết" class="main-logo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/747/747305.png'">
+            <h1 class="main-title">Hào Khí Tà Thiết</h1>
+        </header>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <p style="font-size: 1.3rem; margin-bottom: 40px; color: #444; font-weight: 500;">
+                Hành trình tìm hiểu "Căn cứ Tà Thiết" - Địa chỉ đỏ cách mạng.<br>
+                <small style="opacity: 0.7;">Vượt qua 20 thử thách để khẳng định kiến thức!</small>
+            </p>
+            <button class="btn-gold" onclick="startGame()">Bắt đầu hành trình</button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen">
+            <div class="progress-wrapper">
+                <span id="q-label" style="font-weight:900; color: var(--army-green);">1/20</span>
+                <div class="progress-bg"><div id="progress-fill"></div></div>
+            </div>
+            <div class="question-box" id="q-text">Đang tải câu hỏi...</div>
+            <div class="options-grid" id="options-container"></div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="screen" style="text-align: center;">
+            <h2 style="font-size: 1.8rem; color: var(--victory-red); margin: 0;">HOÀN THÀNH XUẤT SẮC</h2>
+            <div class="score-big" id="final-score">0/20</div>
+            <p id="feedback" style="font-size: 1.4rem; font-weight: bold; margin-bottom: 40px; color: #333;"></p>
+            <button class="btn-gold" onclick="location.reload()">Chơi lại ngay</button>
+        </div>
+    </div>
+
+<script>
+    const questions = [
+        { q: "Căn cứ Tà Thiết nằm trên địa bàn tỉnh nào?", a: ["Tây Ninh", "Bình Dương", "Bình Phước", "Đồng Nai"], correct: 2 },
+        { q: "Căn cứ Tà Thiết thuộc huyện nào của tỉnh Bình Phước?", a: ["Bù Đăng", "Lộc Ninh", "Phước Long", "Đồng Phú"], correct: 1 },
+        { q: "Căn cứ Tà Thiết được xây dựng và hoạt động chủ yếu trong thời kỳ nào?", a: ["Kháng chiến chống Pháp", "Kháng chiến chống Mỹ", "Chiến tranh bảo vệ biên giới Tây Nam", "Thời kỳ đổi mới"], correct: 1 },
+        { q: "Tà Thiết là căn cứ của cơ quan lãnh đạo nào trong kháng chiến chống Mỹ?", a: ["Chính phủ Cách mạng lâm thời", "Trung ương Cục miền Nam", "Bộ Tổng tham mưu", "Quân khu Trị – Thiên"], correct: 1 },
+        { q: "Vai trò nổi bật nhất của căn cứ Tà Thiết là gì?", a: ["Trung tâm kinh tế của miền Nam", "Trung tâm chỉ đạo chiến trường miền Nam", "Nơi huấn luyện tân binh", "Căn cứ hậu cần ven biển"], correct: 1 },
+        { q: "Đặc điểm nào sau đây giúp Tà Thiết trở thành căn cứ an toàn?", a: ["Gần đô thị lớn", "Địa hình rừng núi hiểm trở", "Giao thông thuận tiện", "Nằm ven biển"], correct: 1 },
+        { q: "Từ căn cứ Tà Thiết, nhiều quyết sách quan trọng được đề ra nhằm phục vụ cho chiến dịch nào?", a: ["Chiến dịch Điện Biên Phủ", "Chiến dịch Đường 9 – Nam Lào", "Chiến dịch Hồ Chí Minh", "Chiến dịch Việt Bắc"], correct: 2 },
+        { q: "Căn cứ Tà Thiết gắn liền với cơ quan nào của cách mạng miền Nam?", a: ["Bộ Chính trị", "Bộ Chỉ huy Miền", "Quốc hội", "Mặt trận Tổ quốc"], correct: 1 },
+        { q: "Trong giai đoạn cuối kháng chiến chống Mỹ, vai trò của Tà Thiết là gì?", a: ["Nơi sơ tán dân", "Trung tâm chỉ đạo tổng tiến công", "Căn cứ hải quân", "Kho lương thực chính"], correct: 1 },
+        { q: "Căn cứ Tà Thiết góp phần quan trọng vào thắng lợi nào của dân tộc?", a: ["Cách mạng tháng Tám 1945", "Chiến thắng Điện Biên Phủ 1954", "Giải phóng miền Nam, thống nhất đất nước", "Chiến tranh biên giới 1979"], correct: 2 },
+        { q: "Tà Thiết được công nhận là di tích lịch sử ở cấp độ nào?", a: ["Di tích cấp tỉnh", "Di tích quốc gia", "Di tích quốc gia đặc biệt", "Di tích thế giới"], correct: 2 },
+        { q: "Ý nghĩa lịch sử lớn nhất của căn cứ Tà Thiết là gì?", a: ["Phát triển kinh tế vùng Đông Nam Bộ", "Góp phần quyết định thắng lợi kháng chiến chống Mỹ", "Xây dựng lực lượng hải quân", "Mở rộng giao thương quốc tế"], correct: 1 },
+        { q: "Việc bảo tồn căn cứ Tà Thiết hiện nay nhằm mục đích chủ yếu nào sau đây?", a: ["Khai thác khoáng sản", "Phát triển du lịch nghỉ dưỡng", "Giáo dục truyền thống cách mạng", "Xây dựng khu công nghiệp"], correct: 2 },
+        { q: "Học tập trải nghiệm tại căn cứ Tà Thiết giúp học sinh điều gì?", a: ["Chỉ nắm kiến thức lý thuyết", "Hiểu sâu lịch sử qua thực tế", "Giải trí là chủ yếu", "Tham gia huấn luyện quân sự"], correct: 1 },
+        { q: "Nội dung nào sau đây không phản ánh đúng giá trị của căn cứ Tà Thiết?", a: ["Nơi ra đời nhiều quyết sách chiến lược", "Gắn liền với lãnh đạo cách mạng miền Nam", "Trung tâm kinh tế lớn thời chiến", "Di tích có giá trị giáo dục lịch sử"], correct: 2 },
+        { q: "Bài học rút ra từ việc tìm hiểu căn cứ Tà Thiết là gì?", a: ["Phải dựa vào nước ngoài", "Tinh thần đoàn kết, ý chí độc lập", "Chỉ chú trọng quân sự", "Không cần học lịch sử"], correct: 1 },
+        { q: "Đối với thế hệ trẻ, việc học về căn cứ Tà Thiết có ý nghĩa gì?", a: ["Không cần thiết", "Giúp tự hào và có trách nhiệm với đất nước", "Chỉ phục vụ thi cử", "Mang tính hình thức"], correct: 1 },
+        { q: "Hình thức học tập nào phù hợp khi tìm hiểu căn cứ Tà Thiết?", a: ["Học thuộc lòng máy móc", "Học tập trải nghiệm, tham quan thực tế", "Chỉ đọc tài liệu nước ngoài", "Không cần học"], correct: 1 },
+        { q: "Tà Thiết gắn với nội dung nào trong lịch sử Việt Nam hiện đại?", a: ["Công cuộc đổi mới", "Kháng chiến chống Mỹ cứu nước", "Kháng chiến chống Tống", "Chiến tranh thế giới thứ hai"], correct: 1 },
+        { q: "Trách nhiệm của học sinh khi tìm hiểu di tích lịch sử như Tà Thiết là gì?", a: ["Giữ gìn, trân trọng và phát huy giá trị lịch sử", "Thờ ơ, không quan tâm", "Chỉ chụp ảnh", "Phá bỏ để xây dựng mới"], correct: 0 }
+    ];
+
+    let currentIdx = 0; let score = 0; let canClick = true;
+    const bgMusic = document.getElementById('bg-music');
+
+    function toggleMusic() {
+        if (bgMusic.paused) { bgMusic.play(); document.getElementById('music-btn').innerHTML = '<i class="fas fa-volume-up"></i>'; }
+        else { bgMusic.pause(); document.getElementById('music-btn').innerHTML = '<i class="fas fa-volume-mute"></i>'; }
+    }
+
+    function startGame() {
+        bgMusic.play().catch(()=>{});
+        showScreen('quiz-screen');
+        loadQuestion();
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function loadQuestion() {
+        canClick = true;
+        const q = questions[currentIdx];
+        document.getElementById('q-label').innerText = `${currentIdx + 1}/${questions.length}`;
+        document.getElementById('progress-fill').style.width = `${(currentIdx / questions.length) * 100}%`;
+        document.getElementById('q-text').innerText = q.q;
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        // Reset animation trigger
+        const screen = document.getElementById('quiz-screen');
+        screen.classList.remove('active');
+        void screen.offsetWidth;
+        screen.classList.add('active');
+
+        q.a.forEach((opt, i) => {
+            const btn = document.createElement('div');
+            btn.className = 'option';
+            btn.innerHTML = `<span class="opt-id">${String.fromCharCode(65+i)}.</span> <span>${opt}</span>`;
+            btn.onclick = () => checkAns(i, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAns(idx, btn) {
+        if (!canClick) return;
+        canClick = false;
+
+        const correct = questions[currentIdx].correct;
+        if (idx === correct) {
+            btn.classList.add('correct');
+            document.getElementById('sound-correct').play();
+            score++;
+        } else {
+            btn.classList.add('wrong');
+            document.querySelectorAll('.option')[correct].classList.add('correct');
+            document.getElementById('sound-wrong').play();
+        }
+
+        setTimeout(() => {
+            currentIdx++;
+            if (currentIdx < questions.length) loadQuestion();
+            else finishGame();
+        }, 1200);
+    }
+
+    function finishGame() {
+        showScreen('result-screen');
+        document.getElementById('progress-fill').style.width = '100%';
+        document.getElementById('final-score').innerText = `${score}/${questions.length}`;
+        
+        // Bắn pháo hoa rực rỡ
+        const end = Date.now() + 5000;
+        (function frame() {
+            confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0 }, colors: ['#ff0000', '#ffd700'] });
+            confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1 }, colors: ['#ff0000', '#ffd700'] });
+            if (Date.now() < end) requestAnimationFrame(frame);
+        }());
+
+        let msg = score >= 18 ? "Đồng chí thật xuất sắc!" : "Hành trình về nguồn thật ý nghĩa!";
+        document.getElementById('feedback').innerText = msg;
+    }
+</script>
+</body>
+</html>
